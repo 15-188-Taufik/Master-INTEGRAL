@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\Auth;
 
 // 1. PUBLIC ROUTES (Tanpa Login)
 Route::get('/', [LandingController::class, 'index'])->name('landing');
-Route::get('/search', [SearchController::class, 'index'])->name('global.search');
 
 // Helpdesk Kendala Login Internal (F-07)
 Route::get('/helpdesk', [HelpdeskController::class, 'create'])->name('helpdesk.create');
@@ -63,6 +62,7 @@ Route::middleware(['auth'])->group(function () {
     // --- DASHBOARD & MANAJEMEN PELATIHAN (Khusus Superadmin & Admin Bidang) ---
     Route::middleware(['can:admin-only'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/search', [SearchController::class, 'index'])->name('global.search');
 
         // Manajemen Pelatihan
         Route::resource('trainings', TrainingController::class);
@@ -78,12 +78,12 @@ Route::middleware(['auth'])->group(function () {
         Route::delete('participants/{id}', [TrainingController::class, 'destroyParticipant'])->name('participants.destroy');
         Route::get('participants/download-template', [TrainingController::class, 'downloadTemplate'])->name('participants.template');
         Route::get('trainings/{id}/export-participants-data', [TrainingController::class, 'exportParticipants'])->name('participants.export_data');
-        
-     // MODUL 2 (US-13 & US-14): Manajemen Jadwal Sesi & Jendela Waktu Presensi
+
+        // MODUL 2 (US-13 & US-14): Manajemen Jadwal Sesi & Jendela Waktu Presensi
         Route::get('trainings/{training}/schedules', [ScheduleController::class, 'index'])->name('schedules.index');
         Route::post('trainings/{training}/schedules', [ScheduleController::class, 'store'])->name('schedules.store');
         Route::put('schedules/{schedule}', [ScheduleController::class, 'update'])->name('schedules.update');
-        Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy'])->name('schedules.destroy');   
+        Route::delete('schedules/{schedule}', [ScheduleController::class, 'destroy'])->name('schedules.destroy');
 
         // MODUL 4 (Iterasi 1 - F-36 / US-36): Hierarki Berkas Bersarang & Folder Global
         Route::get('documents', [DocumentController::class, 'index'])->name('documents.index');
