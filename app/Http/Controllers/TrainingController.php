@@ -259,9 +259,13 @@ class TrainingController extends Controller
         return redirect()->back()->with('success', 'Peserta berhasil ditambahkan.');
     }
 
-    public function updateParticipant(Request $request, $id)
+public function updateParticipant(Request $request, $id)
     {
-        $participant = Participant::findOrFail($id);
+        $participant = Participant::with('training')->findOrFail($id);
+
+        if (Auth::user()->role !== 'superadmin' && $participant->training->bidang !== Auth::user()->bidang) {
+            abort(403, 'Anda tidak memiliki akses ke peserta bidang ini.');
+        }
 
         $request->validate([
             'nip_nik' => 'required|string|unique:participants,nip_nik,' . $id . ',id,training_id,' . $participant->training_id,
@@ -298,7 +302,12 @@ class TrainingController extends Controller
 
     public function destroyParticipant($id)
     {
-        $participant = Participant::findOrFail($id);
+        $participant = Participant::with('training')->findOrFail($id);
+
+        if (Auth::user()->role !== 'superadmin' && $participant->training->bidang !== Auth::user()->bidang) {
+            abort(403, 'Anda tidak memiliki akses ke peserta bidang ini.');
+        }
+
         $name = $participant->name;
         $participant->delete();
 
@@ -309,6 +318,12 @@ class TrainingController extends Controller
 
     public function importParticipants(Request $request, $id)
     {
+        $training = Training::findOrFail($id);
+
+        if (Auth::user()->role !== 'superadmin' && $training->bidang !== Auth::user()->bidang) {
+            abort(403, 'Anda tidak memiliki akses ke pelatihan bidang ini.');
+        }
+
         $request->validate([
             'file' => 'required|mimes:xlsx,xls'
         ]);
@@ -323,7 +338,7 @@ class TrainingController extends Controller
     public function downloadTemplate()
     {
         return Excel::download(
-            new ParticipantTemplateExport(), 
+            new ParticipantTemplateExport(),
             'template_peserta_integral.xlsx'
         );
     }
@@ -331,6 +346,11 @@ class TrainingController extends Controller
     public function exportParticipants($id)
     {
         $training = Training::findOrFail($id);
+
+        if (Auth::user()->role !== 'superadmin' && $training->bidang !== Auth::user()->bidang) {
+            abort(403, 'Anda tidak memiliki akses ke pelatihan bidang ini.');
+        }
+
         $fileName = 'DATA_PESERTA_' . str_replace(' ', '_', $training->nama_pelatihan) . '.xlsx';
 
         return Excel::download(new ParticipantExport($id), $fileName);
