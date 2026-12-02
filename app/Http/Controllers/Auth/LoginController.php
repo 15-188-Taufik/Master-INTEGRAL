@@ -6,25 +6,14 @@ use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\AuthenticatesUsers;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
-use Illuminate\Support\Str; 
+use Illuminate\Support\Str;
 use App\Models\User;
-use Laravel\Socialite\Facades\Socialite; 
-use Illuminate\Support\Facades\Auth; // Penting untuk Auth::login
+use Laravel\Socialite\Facades\Socialite;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 
 class LoginController extends Controller implements HasMiddleware
 {
-    /*
-    |--------------------------------------------------------------------------
-    | Login Controller
-    |--------------------------------------------------------------------------
-    |
-    | Controller ini menangani otentikasi pengguna untuk aplikasi dan
-    | mengarahkan mereka ke layar beranda. Controller ini menggunakan trait
-    | untuk menyediakan fungsionalitasnya secara efisien.
-    |
-    */
-
     use AuthenticatesUsers;
 
     /**
@@ -85,64 +74,66 @@ class LoginController extends Controller implements HasMiddleware
     /**
      * Redirect ke Google OAuth.
      */
-    public function redirectToGoogle() {
+    public function redirectToGoogle()
+    {
         return Socialite::driver('google')->redirect();
     }
 
     /**
      * Handle Callback dari Google.
      */
-    public function handleGoogleCallback() {
+    public function handleGoogleCallback()
+    {
         try {
             $user = Socialite::driver('google')->user();
-            
+
             // Cari user berdasarkan google_id atau email (username)
             $finduser = User::where('google_id', $user->id)
                             ->orWhere('username', $user->email)
                             ->first();
 
-            if($finduser){
-                // Jika user ditemukan, langsung login
+            if ($finduser) {
                 Auth::login($finduser);
-                
-                // Jika sudah login tapi google_id masih kosong (user lama login google pertama kali)
-                if(empty($finduser->google_id)){
+
+                if (empty($finduser->google_id)) {
                     $finduser->update([
                         'google_id' => $user->id,
-                        'avatar' => $user->avatar
+                        'avatar' => $user->avatar,
                     ]);
                 }
             } else {
-                // Jika user baru, buat akun dengan role participant
                 $newUser = User::create([
                     'name' => $user->name,
                     'username' => $user->email,
-                    'google_id'=> $user->id,
+                    'google_id' => $user->id,
                     'avatar' => $user->avatar,
                     'role' => 'participant',
-                    'bidang'    => null,
-                    'password' => bcrypt(Str::random(16))
+                    'bidang' => null,
+                    'password' => bcrypt(Str::random(16)),
                 ]);
                 Auth::login($newUser);
             }
 
-            // LOGIKA PROBIS: Cek jika NIP atau Gender masih kosong
-            // Jika kosong, wajib ke halaman lengkapi profil sebelum ke dashboard
-            if (empty(Auth::user()->nip_nik) || empty(Auth::user()->gender)) {
+            // Cek jika profil dasar masih kosong -> wajib lengkapi profil dulu
+            if (Auth::user()->role === 'participant' && (empty(Auth::user()->nip_nik) || empty(Auth::user()->gender))) {
                 return redirect()->route('participant.profile.complete');
+            }
+
+            // Arahkan sesuai role agar participant tidak nyasar ke /dashboard (admin)
+            if (Auth::user()->role === 'participant') {
+                return redirect()->route('participant.dashboard');
             }
 
             return redirect()->intended($this->redirectTo);
 
         } catch (\Throwable $e) {
-    \Log::error('Google login gagal: ' . get_class($e) . ' - ' . $e->getMessage());
-    return redirect('/login')->with('error', 'Gagal login via Google. Silakan coba lagi.');
-}
+            \Log::error('Google login gagal: ' . get_class($e) . ' - ' . $e->getMessage());
+            return redirect('/login')->with('error', 'Gagal login via Google. Silakan coba lagi.');
+        }
     }
 
     protected function loggedOut(Request $request)
     {
-        // Arahkan ke rute landing page (/)
         return redirect('/');
     }
 }
