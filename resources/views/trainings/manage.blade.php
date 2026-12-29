@@ -4,13 +4,18 @@
 
 @section('content')
 <div class="container-xxl flex-grow-1 container-p-y">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <h4 class="fw-bold py-3 mb-0">
             <span class="text-muted fw-light">Pelatihan /</span> Kelola Data Pelatihan
         </h4>
-        <a href="{{ route('trainings.index') }}" class="btn btn-outline-secondary">
-            <i class="bx bx-arrow-back me-1"></i> Kembali ke Daftar
-        </a>
+        <div class="d-flex gap-2">
+            <a href="{{ route('schedules.index', $training->id) }}" class="btn btn-primary shadow-sm">
+                <i class="bx bx-calendar me-1"></i> Jadwal Sesi
+            </a>
+            <a href="{{ route('trainings.index') }}" class="btn btn-outline-secondary">
+                <i class="bx bx-arrow-back me-1"></i> Kembali ke Daftar
+            </a>
+        </div>
     </div>
 
     <!-- Alert Notifikasi -->
